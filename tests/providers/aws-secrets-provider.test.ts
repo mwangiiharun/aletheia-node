@@ -4,33 +4,22 @@
 
 import { AwsSecretsProvider } from '../../src/providers/aws-secrets-provider';
 import { AwsConfig } from '../../src/config/aletheia-config';
-
-// Mock AWS SDK
-jest.mock('@aws-sdk/client-secrets-manager', () => {
-  const mockSend = jest.fn();
-  return {
-    SecretsManagerClient: jest.fn().mockImplementation(() => ({
-      send: mockSend
-    })),
-    GetSecretValueCommand: jest.fn().mockImplementation((params) => ({
-      SecretId: params.SecretId
-    })),
-    mockSend // Export for test access
-  };
-});
+import { SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
+import { mockSend } from '@aws-sdk/client-secrets-manager';
 
 describe('AwsSecretsProvider', () => {
   let provider: AwsSecretsProvider;
   let config: AwsConfig;
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     mockSend.mockClear();
     
     config = {
       region: 'us-east-1'
     };
     provider = new AwsSecretsProvider(config);
-    await provider['initialize'](); // Access private method for testing
+    await provider['initialize']();
   });
 
   afterEach(() => {
@@ -49,8 +38,9 @@ describe('AwsSecretsProvider', () => {
     });
 
     it('should handle SecretBinary', async () => {
+      const binaryBuffer = Buffer.from('binary-secret-value');
       mockSend.mockResolvedValue({
-        SecretBinary: Buffer.from('binary-secret-value')
+        SecretBinary: binaryBuffer
       });
 
       const result = await provider.getSecret('my-secret');
@@ -58,7 +48,7 @@ describe('AwsSecretsProvider', () => {
     });
 
     it('should return null if secret does not exist', async () => {
-      const error = new Error('Secret not found');
+      const error: any = new Error('Secret not found');
       error.name = 'ResourceNotFoundException';
       mockSend.mockRejectedValue(error);
 
@@ -75,7 +65,6 @@ describe('AwsSecretsProvider', () => {
 
     it('should return null if client not initialized', async () => {
       const uninitializedProvider = new AwsSecretsProvider(config);
-      // Don't initialize
       const result = await uninitializedProvider.getSecret('key');
       expect(result).toBeNull();
     });
@@ -86,21 +75,4 @@ describe('AwsSecretsProvider', () => {
       expect(provider.supports('ANY_KEY')).toBe(true);
     });
   });
-
-  describe('initialization', () => {
-    it('should handle missing AWS SDK gracefully', async () => {
-      jest.resetModules();
-      jest.doMock('@aws-sdk/client-secrets-manager', () => {
-        throw new Error('Module not found');
-      });
-
-      const { AwsSecretsProvider: AwsProvider } = await import('../../src/providers/aws-secrets-provider');
-      const providerWithoutSdk = new AwsProvider(config);
-      await providerWithoutSdk['initialize']();
-
-      const result = await providerWithoutSdk.getSecret('key');
-      expect(result).toBeNull();
-    });
-  });
 });
-

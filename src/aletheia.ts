@@ -6,8 +6,15 @@ import { SecretProvider } from './providers/secret-provider';
 import { EnvProvider } from './providers/env-provider';
 import { FileProvider } from './providers/file-provider';
 import { CachedProvider } from './providers/cached-provider';
-import { AletheiaConfig } from './config/aletheia-config';
-import { AletheiaException, SecretNotFoundException } from './exceptions';
+import { AletheiaConfig, AletheiaConfigOptions } from './config/aletheia-config';
+import { 
+  AletheiaException, 
+  SecretNotFoundException, 
+  InvalidSecretKeyException,
+  CircularSecretReferenceException,
+  ProviderException,
+  SecretInjectionException
+} from './exceptions';
 
 /**
  * Main Aletheia class for secret management
@@ -15,12 +22,12 @@ import { AletheiaException, SecretNotFoundException } from './exceptions';
 export class Aletheia {
   private static providers: SecretProvider[] = [];
   private static initialized: boolean = false;
-  private static activeLookups = new Map<number, Set<string>>();
+  private static activeLookups = new Map<number, Set<string>>(); // Key 0 for main call stack
 
   /**
    * Initialize Aletheia with configuration
    */
-  static async initialize(config?: Partial<AletheiaConfig>): Promise<void> {
+  static async initialize(config?: Partial<AletheiaConfigOptions>): Promise<void> {
     if (this.initialized) {
       return;
     }
@@ -55,22 +62,18 @@ export class Aletheia {
     }
 
     if (!key || key.trim().length === 0) {
-      throw new Error('Secret key cannot be null or empty');
+      throw new InvalidSecretKeyException('Secret key cannot be null or blank');
     }
 
-    // Circular reference detection
-    const threadId = process.pid;
-    let lookups = this.activeLookups.get(threadId);
-    if (!lookups) {
-      lookups = new Set<string>();
-      this.activeLookups.set(threadId, lookups);
+    // Circular reference detection - use a simple Set since Node.js is single-threaded
+    // We track active lookups per call stack
+    const activeLookups = this.activeLookups.get(0) || new Set<string>();
+    if (activeLookups.has(key)) {
+      throw new CircularSecretReferenceException(`Circular reference detected for key: ${key}`);
     }
 
-    if (lookups.has(key)) {
-      throw new Error(`Circular reference detected for key: ${key}`);
-    }
-
-    lookups.add(key);
+    activeLookups.add(key);
+    this.activeLookups.set(0, activeLookups);
 
     try {
       for (const provider of this.providers) {
@@ -79,13 +82,23 @@ export class Aletheia {
           if (value != null && value.length > 0) {
             return value;
           }
-        } catch (error) {
-          // Continue to next provider
-          console.debug(`Provider ${provider.constructor.name} error:`, error);
+        } catch (error: any) {
+          // Only catch ProviderException-equivalent errors and continue
+          // Other exceptions should propagate (matching Java behavior)
+          if (error && error instanceof ProviderException) {
+            // Continue to next provider
+            console.debug(`Provider ${provider.constructor.name} error:`, error.message);
+          } else {
+            // Re-throw non-provider exceptions (matching Java behavior)
+            throw new ProviderException(provider.constructor.name, error);
+          }
         }
       }
     } finally {
-      lookups.delete(key);
+      activeLookups.delete(key);
+      if (activeLookups.size === 0) {
+        this.activeLookups.delete(0);
+      }
     }
 
     throw new SecretNotFoundException(key);
@@ -93,32 +106,78 @@ export class Aletheia {
 
   /**
    * Inject secrets into an object using decorators
+   * Matches Java implementation: walks class hierarchy, skips static/readonly fields
    */
   static async injectSecrets(target: any): Promise<void> {
     if (!target) {
-      throw new Error('Target object cannot be null');
+      throw new AletheiaException('Target object cannot be null for injection');
     }
 
     if (!this.initialized) {
       await this.initialize();
     }
 
-    const secrets = Reflect.getMetadata('aletheia:secrets', target.constructor) || [];
-    
-    for (const { propertyKey, key, required, defaultValue } of secrets) {
-      try {
-        const value = await this.getSecret(key);
-        target[propertyKey] = value || defaultValue || '';
-      } catch (error) {
-        if (error instanceof SecretNotFoundException) {
-          if (required && !defaultValue) {
-            throw error;
+    // Walk up the class hierarchy (matching Java's while (clazz != null) loop)
+    let clazz = target.constructor;
+    const processedFields = new Set<string>(); // Track processed fields to avoid duplicates
+
+    while (clazz && clazz !== Object && clazz !== Function) {
+      // Get metadata for this specific class level
+      const secrets = Reflect.getMetadata('aletheia:secrets', clazz) || [];
+      
+      for (const { propertyKey, key, required, defaultValue } of secrets) {
+        // Skip if we've already processed this field (from parent class)
+        if (processedFields.has(propertyKey)) {
+          continue;
+        }
+
+        // Check if field is static or readonly (TypeScript readonly = Java final)
+        // Note: TypeScript doesn't expose static/readonly at runtime the same way,
+        // so we rely on the decorator metadata. Static fields shouldn't have decorators applied.
+        const descriptor = Object.getOwnPropertyDescriptor(clazz.prototype, propertyKey);
+        if (descriptor && (descriptor.writable === false)) {
+          // Field is readonly (final in Java), skip it
+          processedFields.add(propertyKey);
+          continue;
+        }
+
+        processedFields.add(propertyKey);
+
+        try {
+          const value = await this.resolveSecretValue(key, required, defaultValue || '');
+          target[propertyKey] = value;
+        } catch (error: any) {
+          if (error instanceof SecretNotFoundException) {
+            if (required && !defaultValue) {
+              throw error;
+            }
+            target[propertyKey] = defaultValue || '';
+          } else {
+            throw new SecretInjectionException(propertyKey, error);
           }
-          target[propertyKey] = defaultValue || '';
-        } else {
-          throw error;
         }
       }
+
+      // Move to parent class
+      clazz = Object.getPrototypeOf(clazz);
+    }
+  }
+
+  /**
+   * Resolve secret value with default handling (matches Java resolveSecretValue)
+   */
+  private static async resolveSecretValue(key: string, required: boolean, defaultValue: string): Promise<string> {
+    try {
+      const value = await this.getSecret(key);
+      return (value != null && value.length > 0) ? value : defaultValue;
+    } catch (error) {
+      if (error instanceof SecretNotFoundException) {
+        if (required && !defaultValue) {
+          throw error;
+        }
+        return defaultValue;
+      }
+      throw error;
     }
   }
 
@@ -132,7 +191,7 @@ export class Aletheia {
   /**
    * Reinitialize providers (useful for testing)
    */
-  static async reinitializeProviders(config?: Partial<AletheiaConfig>): Promise<void> {
+  static async reinitializeProviders(config?: Partial<AletheiaConfigOptions>): Promise<void> {
     this.providers = [];
     this.initialized = false;
     await this.initialize(config);
@@ -203,8 +262,8 @@ export class Aletheia {
         return null;
       
       default:
-        console.warn(`Unknown provider type: ${type}`);
-        return null;
+        console.warn(`Unknown provider type '${type}'; defaulting to EnvProvider`);
+        return new EnvProvider();
     }
   }
 }

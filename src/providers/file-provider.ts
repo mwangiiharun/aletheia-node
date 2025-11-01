@@ -45,7 +45,18 @@ export class FileProvider implements SecretProvider {
 
       // Read and parse JSON file
       const content = await fs.readFile(this.filePath, 'utf-8');
-      const data = JSON.parse(content) as Record<string, string>;
+      const parsed = JSON.parse(content);
+      
+      // Flatten nested objects to simple key-value pairs
+      const data: Record<string, string> = {};
+      for (const [key, value] of Object.entries(parsed)) {
+        if (typeof value === 'string') {
+          data[key] = value;
+        } else {
+          // For non-string values, convert to JSON string
+          data[key] = JSON.stringify(value);
+        }
+      }
 
       // Update cache
       this.cache = {

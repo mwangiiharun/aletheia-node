@@ -24,7 +24,7 @@ export interface FileConfig {
   path: string;
 }
 
-export interface AletheiaConfig {
+export interface AletheiaConfigOptions {
   providers?: string[];
   cacheTtl?: number; // TTL in seconds
   file?: FileConfig;
@@ -33,7 +33,7 @@ export interface AletheiaConfig {
   vault?: VaultConfig;
 }
 
-export class AletheiaConfig {
+export class AletheiaConfig implements AletheiaConfigOptions {
   providers: string[];
   cacheTtl: number;
   file?: FileConfig;
@@ -41,10 +41,10 @@ export class AletheiaConfig {
   gcp?: GcpConfig;
   vault?: VaultConfig;
 
-  constructor(config?: Partial<AletheiaConfig>) {
+  constructor(config?: Partial<AletheiaConfigOptions>) {
     // Load from environment variables first, then override with provided config
     this.providers = config?.providers || 
-      (process.env.ALETHEIA_PROVIDERS?.split(',').map(p => p.trim()) || ['ENV']);
+      (process.env.ALETHEIA_PROVIDERS ? process.env.ALETHEIA_PROVIDERS.split(',').map(p => p.trim()) : ['ENV']);
     
     this.cacheTtl = config?.cacheTtl || 
       (process.env.ALETHEIA_CACHE_TTL ? parseInt(process.env.ALETHEIA_CACHE_TTL, 10) : 3600);
@@ -84,7 +84,7 @@ export class AletheiaConfig {
     }
   }
 
-  static load(config?: Partial<AletheiaConfig>): AletheiaConfig {
+  static load(config?: Partial<AletheiaConfigOptions>): AletheiaConfig {
     return new AletheiaConfig(config);
   }
 }

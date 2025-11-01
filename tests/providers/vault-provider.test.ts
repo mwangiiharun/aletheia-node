@@ -5,22 +5,17 @@
 import { VaultProvider } from '../../src/providers/vault-provider';
 import { VaultConfig } from '../../src/config/aletheia-config';
 
-// Mock node-vault
-const mockRead = jest.fn();
-const mockHealth = jest.fn();
-
-jest.mock('node-vault', () => {
-  return jest.fn().mockImplementation(() => ({
-    read: mockRead,
-    health: mockHealth
-  }));
-});
+// Import mocks from the mocked module
+import vault, { mockRead, mockHealth } from 'node-vault';
 
 describe('VaultProvider', () => {
   let provider: VaultProvider;
   let config: VaultConfig;
 
   beforeEach(async () => {
+    jest.clearAllMocks();
+    mockRead.mockClear();
+    mockHealth.mockClear();
     mockHealth.mockResolvedValue({});
     
     config = {
@@ -48,6 +43,7 @@ describe('VaultProvider', () => {
 
       const result = await provider.getSecret('my-secret-key');
       expect(result).toBe('vault-secret-value');
+      expect(mockRead).toHaveBeenCalledWith(expect.stringContaining('my-secret-key'));
     });
 
     it('should handle KV v2 with single value', async () => {
@@ -64,12 +60,10 @@ describe('VaultProvider', () => {
     });
 
     it('should fallback to KV v1 if KV v2 fails', async () => {
-      // First call fails with 404 (KV v2)
       mockRead.mockRejectedValueOnce({
         response: { statusCode: 404 }
       });
 
-      // Second call succeeds (KV v1)
       mockRead.mockResolvedValueOnce({
         data: {
           'my-secret-key': 'vault-v1-value'
@@ -97,6 +91,8 @@ describe('VaultProvider', () => {
     });
 
     it('should handle path without /data prefix', async () => {
+      mockRead.mockClear();
+      
       const providerWithV1Path = new VaultProvider({
         url: 'http://vault:8200',
         token: 'test-token',
@@ -121,4 +117,3 @@ describe('VaultProvider', () => {
     });
   });
 });
-

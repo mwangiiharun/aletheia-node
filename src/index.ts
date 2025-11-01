@@ -13,3 +13,7 @@ export * from './providers';
 export * from './exceptions';
 export * from './config';
 
+// Framework integrations
+export * from './express';
+export * from './nestjs';
+

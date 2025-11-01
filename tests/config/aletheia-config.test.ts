@@ -11,8 +11,13 @@ describe('AletheiaConfig', () => {
     delete process.env.ALETHEIA_CACHE_TTL;
     delete process.env.FILE_PATH;
     delete process.env.AWS_REGION;
+    delete process.env.AWS_ACCESS_KEY_ID;
+    delete process.env.AWS_SECRET_ACCESS_KEY;
     delete process.env.GCP_PROJECT_ID;
+    delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
     delete process.env.VAULT_URL;
+    delete process.env.VAULT_TOKEN;
+    delete process.env.VAULT_PATH;
   });
 
   it('should load from environment variables', () => {

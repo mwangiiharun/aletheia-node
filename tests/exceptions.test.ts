@@ -9,7 +9,7 @@ import {
   ProviderException,
   CircularSecretReferenceException,
   SecretInjectionException
-} from '../../src/exceptions';
+} from '../src/exceptions';
 
 describe('Exceptions', () => {
   describe('AletheiaException', () => {

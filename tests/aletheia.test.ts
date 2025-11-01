@@ -2,9 +2,9 @@
  * Tests for Aletheia core class
  */
 
-import { Aletheia } from '../../src/aletheia';
-import { SecretNotFoundException } from '../../src/exceptions';
-import { Secret } from '../../src/decorators/secret';
+import { Aletheia } from '../src/aletheia';
+import { SecretNotFoundException } from '../src/exceptions';
+import { Secret } from '../src/decorators/secret';
 
 describe('Aletheia', () => {
   beforeEach(async () => {
@@ -70,16 +70,16 @@ describe('Aletheia', () => {
 
       await expect(Aletheia.getSecret(''))
         .rejects
-        .toThrow('Secret key cannot be null or empty');
+        .toThrow('Secret key cannot be null or blank');
     });
 
-    it('should detect circular references', async () => {
-      process.env.CIRCULAR_REF = 'CIRCULAR_REF';
+    it('should handle secrets that reference themselves', async () => {
+      process.env.CIRCULAR_REF = 'some-value';
       await Aletheia.initialize({ providers: ['ENV'] });
 
-      // This won't actually create a circular reference in the current implementation
-      // but we can test the mechanism
-      await expect(Aletheia.getSecret('CIRCULAR_REF')).resolves.toBeDefined();
+      // Should just return the value, not create a circular reference
+      const result = await Aletheia.getSecret('CIRCULAR_REF');
+      expect(result).toBe('some-value');
     });
 
     it('should cache secret values', async () => {
@@ -103,7 +103,7 @@ describe('Aletheia', () => {
       await Aletheia.initialize({ providers: ['ENV'] });
 
       // Import Secret decorator
-      const { Secret } = await import('../../src/decorators/secret');
+      const { Secret } = await import('../src/decorators/secret');
 
       class TestClass {
         @Secret('INJECT_TEST')
@@ -123,7 +123,7 @@ describe('Aletheia', () => {
     it('should handle optional secrets with default values', async () => {
       await Aletheia.initialize({ providers: ['ENV'] });
 
-      const { Secret } = await import('../../src/decorators/secret');
+      const { Secret } = await import('../src/decorators/secret');
 
       class TestClass {
         @Secret({ value: 'OPTIONAL_SECRET', required: false, defaultValue: 'default-value' })
@@ -143,7 +143,7 @@ describe('Aletheia', () => {
     it('should throw error for required missing secrets', async () => {
       await Aletheia.initialize({ providers: ['ENV'] });
 
-      const { Secret } = await import('../../src/decorators/secret');
+      const { Secret } = await import('../src/decorators/secret');
 
       class TestClass {
         @Secret('REQUIRED_MISSING_SECRET')
@@ -186,7 +186,11 @@ describe('Aletheia', () => {
       await Aletheia.initialize();
       await Aletheia.shutdown();
 
-      // After shutdown, should reinitialize automatically
+      // After shutdown, providers should be cleared
+      const providers = Aletheia.getProviders();
+      expect(providers.length).toBe(0);
+      
+      // Next getSecret call will reinitialize
       await expect(Aletheia.getSecret('ANY_KEY')).rejects.toThrow();
     });
   });

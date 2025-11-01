@@ -75,13 +75,21 @@ describe('@Secret decorator', () => {
       private derivedSecret!: string;
     }
 
+    // Check metadata using getMetadata (walks up prototype chain)
     const baseMetadata = Reflect.getMetadata('aletheia:secrets', BaseClass);
     const derivedMetadata = Reflect.getMetadata('aletheia:secrets', DerivedClass);
 
+    // Base class should have its own metadata
     expect(baseMetadata.length).toBe(1);
-    expect(derivedMetadata.length).toBe(1);
     expect(baseMetadata[0].key).toBe('BASE_SECRET');
-    expect(derivedMetadata[0].key).toBe('DERIVED_SECRET');
+    
+    // Derived class should have both base class and derived class secrets
+    // Since we merge parent metadata when storing, derived class has 2 secrets
+    expect(derivedMetadata.length).toBe(2);
+    // Check that both secrets are present
+    const keys = derivedMetadata.map((m: any) => m.key);
+    expect(keys).toContain('BASE_SECRET');
+    expect(keys).toContain('DERIVED_SECRET');
   });
 
   it('should inject secrets when used with Aletheia', async () => {

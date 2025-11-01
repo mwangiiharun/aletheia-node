@@ -138,7 +138,13 @@ export class VaultProvider implements SecretProvider {
    */
   private buildSecretPath(key: string): string {
     // If basePath already includes 'data', use as-is
+    // For KV v2: secret/data/{basePath}/{key}
+    // The basePath should be the full path to the secret location
     if (this.basePath.includes('/data/')) {
+      return `${this.basePath}/${key}`;
+    }
+    // If basePath ends with /data, append the key
+    if (this.basePath.endsWith('/data')) {
       return `${this.basePath}/${key}`;
     }
     // Otherwise, assume KV v2 format: secret/data/{basePath}/{key}

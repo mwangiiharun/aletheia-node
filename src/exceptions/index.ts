@@ -6,7 +6,10 @@ export class AletheiaException extends Error {
   constructor(message: string, public readonly cause?: Error) {
     super(message);
     this.name = 'AletheiaException';
-    Error.captureStackTrace(this, this.constructor);
+    // Capture stack trace if available (Node.js)
+    if (Error.captureStackTrace) {
+      Error.captureStackTrace(this, this.constructor);
+    }
   }
 }
 

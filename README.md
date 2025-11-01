@@ -1,29 +1,41 @@
-```
-    ___    __            __  __         __    __
-   /   |  / /___  ____ _/ /_/ /_  ___  / /_  / /__
-  / /| | / / __ \/ __ `/ __/ __ \/ _ \/ __ \/ //_/
- / ___ |/ / /_/ / /_/ / /_/ / / /  __/ /_/ / ,<
-/_/  |_/_/\____/\__,_/\__/_/ /_/\___/\____/_/|_|
-```
-
 # Aletheia Node.js
 
+<div align="center">
+
+```
+   ___      __    __    _______   __       __  .___________.  ______   .__   __. 
+  /   \    |  |  |  |  |       \ |  |     |  | |           | /  __  \  |  \ |  | 
+ /  ^  \   |  |  |  |  |  .--.  ||  |     |  | `---|  |----`|  |  |  | |   \|  | 
+/  /_\  \  |  |  |  |  |  |  |  ||  |     |  |     |  |     |  |  |  | |  . `  | 
+/  _____  \ |  `--'  |  |  '--'  ||  `--. |  |     |  |     |  `--'  | |  |\   | 
+/__/     \__\ \______/   |_______/ |______||__|     |__|      \______/  |__| \__| 
+                                                                                   
+                         Node.js & TypeScript Edition
+```
+
+**Annotation-driven secret & configuration library for Node.js/TypeScript**
+
 [![npm version](https://img.shields.io/npm/v/@aletheia/node.svg)](https://www.npmjs.com/package/@aletheia/node)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **ἀλήθεια** (Greek: "truth") - Bringing truth and transparency to secret management
+**Author:** Mwangii K.
 
-**Aletheia Node.js** is a TypeScript/JavaScript port of the Java Aletheia library, providing a lightweight, framework-agnostic secret management solution for Node.js 18+ applications.
+</div>
+
+---
+
+Aletheia provides a simple, elegant way to manage secrets and configuration in Node.js applications. It supports multiple secret providers (Environment Variables, Files, AWS Secrets Manager, GCP Secret Manager, HashiCorp Vault) with automatic caching and decorator-based injection.
 
 ## Features
 
-✨ **Multi-Provider Support** - Fetch secrets from Environment Variables, Files, AWS Secrets Manager, Google Cloud Secret Manager, or HashiCorp Vault  
-🔄 **Automatic Fallback** - Configure a chain of providers with automatic fallback when secrets aren't found  
-💉 **Decorator-Based Injection** - Use `@Secret` decorators to automatically inject secrets into your classes  
-🏗️ **Framework Agnostic** - Works standalone or integrates with NestJS, Express, and other Node.js frameworks  
-⚡ **Caching** - Built-in TTL-based caching to reduce provider calls  
-🔒 **Type-Safe** - Full TypeScript support with type definitions  
-🚀 **Async-First** - Built for Node.js's asynchronous nature
+- 🔐 **Multiple Providers**: Environment Variables, Files, AWS Secrets Manager, GCP Secret Manager, HashiCorp Vault
+- 💉 **Decorator-Based Injection**: Use `@Secret` decorator for automatic secret injection
+- 🔄 **Provider Chain**: Configure multiple providers with automatic fallback
+- ⚡ **Caching**: Built-in TTL-based caching to reduce API calls
+- 🛡️ **Type-Safe**: Full TypeScript support
+- 🧵 **Async/Await**: Modern async API
+- 🔍 **Circular Reference Detection**: Prevents infinite loops
+- 📚 **Comprehensive Documentation**: See [Wiki](./wiki/) for detailed guides
 
 ## Installation
 
@@ -31,9 +43,9 @@
 npm install @aletheia/node
 ```
 
-### Optional Provider Dependencies
+### Optional Peer Dependencies
 
-Install only the providers you need:
+**For cloud providers**, install the corresponding SDK:
 
 ```bash
 # AWS Secrets Manager
@@ -46,122 +58,317 @@ npm install @google-cloud/secret-manager
 npm install node-vault
 ```
 
+**For framework integrations**, install the corresponding packages:
+
+```bash
+# Express.js integration
+npm install express @types/express
+
+# NestJS integration
+npm install @nestjs/common @nestjs/core
+```
+
 ## Quick Start
 
-### Basic Usage
+### 1. Initialize Aletheia
 
 ```typescript
 import { Aletheia } from '@aletheia/node';
-import { Secret } from '@aletheia/node/decorators';
+
+await Aletheia.initialize({
+  providers: ['ENV', 'FILE'],
+  file: { path: './secrets.json' }
+});
+```
+
+### 2. Get Secrets
+
+```typescript
+import { Aletheia } from '@aletheia/node';
+
+const secret = await Aletheia.getSecret('DATABASE_PASSWORD');
+console.log(secret);
+```
+
+### 3. Use Decorators
+
+```typescript
+import { Aletheia, Secret } from '@aletheia/node';
 
 class DatabaseConfig {
-  @Secret('DATABASE_PASSWORD')
-  private dbPassword!: string;
-  
-  @Secret({ value: 'API_KEY', required: false, defaultValue: 'default-key' })
-  private apiKey!: string;
-  
+  @Secret('DATABASE_URL')
+  private url!: string;
+
+  @Secret({ value: 'DATABASE_PASSWORD', required: true })
+  private password!: string;
+
   async init() {
     await Aletheia.injectSecrets(this);
   }
 }
 
-// Usage
 const config = new DatabaseConfig();
 await config.init();
-console.log(config.dbPassword);
 ```
 
-### Direct Secret Retrieval
+## Providers
+
+### Environment Variables
 
 ```typescript
-import { Aletheia } from '@aletheia/node';
-
-// Configure providers
-await Aletheia.initialize({
-  providers: ['ENV', 'FILE'],
-  cacheTtl: 3600
-});
-
-// Retrieve secret
-const secret = await Aletheia.getSecret('MY_SECRET_KEY');
+await Aletheia.initialize({ providers: ['ENV'] });
+// Reads from process.env
 ```
 
-## Provider Support
+### File Provider
 
-- **ENV** - Environment variables (`process.env`)
-- **FILE** - JSON file-based secrets
-- **AWS** - AWS Secrets Manager
-- **GCP** - Google Cloud Secret Manager  
-- **VAULT** - HashiCorp Vault
+```typescript
+await Aletheia.initialize({
+  providers: ['FILE'],
+  file: { path: './secrets.json' }
+});
+```
 
-## Configuration
+**secrets.json:**
+```json
+{
+  "DATABASE_PASSWORD": "secret123",
+  "API_KEY": "key456"
+}
+```
 
-Create `aletheia.config.js` or use environment variables:
+### AWS Secrets Manager
 
-```javascript
-// aletheia.config.js
-module.exports = {
-  providers: ['VAULT', 'AWS', 'FILE', 'ENV'],
-  cacheTtl: 3600,
-  file: {
-    path: './secrets.json'
-  },
-  vault: {
-    url: process.env.VAULT_URL,
-    token: process.env.VAULT_TOKEN,
-    path: 'secret/data/myapp'
-  },
+```typescript
+await Aletheia.initialize({
+  providers: ['AWS'],
   aws: {
-    region: process.env.AWS_REGION
-  },
+    region: 'us-east-1',
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
+  }
+});
+```
+
+### Google Cloud Secret Manager
+
+```typescript
+await Aletheia.initialize({
+  providers: ['GCP'],
   gcp: {
-    projectId: process.env.GCP_PROJECT_ID,
+    projectId: 'my-project-id',
     credentialsPath: process.env.GOOGLE_APPLICATION_CREDENTIALS
   }
-};
+});
+```
+
+### HashiCorp Vault
+
+```typescript
+await Aletheia.initialize({
+  providers: ['VAULT'],
+  vault: {
+    url: 'http://vault:8200',
+    token: process.env.VAULT_TOKEN,
+    path: 'secret/data/myapp'
+  }
+});
+```
+
+## Configuration via Environment Variables
+
+```bash
+# Provider order (comma-separated)
+export ALETHEIA_PROVIDERS=ENV,FILE,AWS
+
+# Cache TTL in seconds
+export ALETHEIA_CACHE_TTL=3600
+
+# File provider
+export FILE_PATH=./secrets.json
+
+# AWS provider
+export AWS_REGION=us-east-1
+export AWS_ACCESS_KEY_ID=your-key
+export AWS_SECRET_ACCESS_KEY=your-secret
+
+# GCP provider
+export GCP_PROJECT_ID=my-project
+export GOOGLE_APPLICATION_CREDENTIALS=/path/to/credentials.json
+
+# Vault provider
+export VAULT_URL=http://vault:8200
+export VAULT_TOKEN=your-token
+export VAULT_PATH=secret/data/myapp
+```
+
+## Advanced Usage
+
+### Provider Chain
+
+Configure multiple providers with automatic fallback:
+
+```typescript
+await Aletheia.initialize({
+  providers: ['VAULT', 'AWS', 'FILE', 'ENV']
+});
+```
+
+Aletheia will try each provider in order until a secret is found.
+
+### Caching
+
+All providers are automatically wrapped in a cache:
+
+```typescript
+await Aletheia.initialize({
+  providers: ['AWS'],
+  cacheTtl: 3600 // 1 hour cache
+});
+```
+
+### Custom Providers
+
+```typescript
+import { SecretProvider, CachedProvider } from '@aletheia/node';
+
+class MyCustomProvider implements SecretProvider {
+  async getSecret(key: string): Promise<string | null> {
+    // Your logic here
+    return null;
+  }
+
+  supports(key: string): boolean {
+    return true;
+  }
+}
+
+const cached = new CachedProvider(new MyCustomProvider(), 3600);
 ```
 
 ## Framework Integration
+
+### Express.js
+
+```typescript
+import express from 'express';
+import { aletheia } from '@aletheia/node/express';
+
+const app = express();
+app.use(aletheia({ providers: ['ENV'] }));
+
+app.get('/api/config', async (req, res) => {
+  const secret = await req.aletheia?.getSecret('API_KEY');
+  res.json({ apiKey: secret });
+});
+```
+
+See [Express Integration Guide](./wiki/Express-Integration.md) for details.
 
 ### NestJS
 
 ```typescript
 import { Module } from '@nestjs/common';
-import { AletheiaModule } from '@aletheia/node/nestjs';
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { AletheiaModule, AletheiaConfig, Secret } from '@aletheia/node/nestjs';
 
 @Module({
-  imports: [AletheiaModule.forRoot()],
-  // ...
+  imports: [AletheiaModule.forRoot({ providers: ['ENV'] })],
 })
 export class AppModule {}
+
+@Injectable()
+export class ConfigService extends AletheiaConfig implements OnModuleInit {
+  @Secret('DATABASE_URL')
+  databaseUrl!: string;
+
+  async onModuleInit() {
+    await super.onModuleInit(); // Automatically injects secrets
+  }
+}
 ```
 
-### Express
+See [NestJS Integration Guide](./wiki/NestJS-Integration.md) for details.
+
+## Documentation
+
+Comprehensive documentation is available in the [Wiki](./wiki/):
+
+- [Getting Started](./wiki/Getting-Started.md) - Installation and basic usage
+- [Providers](./wiki/Providers.md) - Detailed provider documentation
+- [Secret Injection](./wiki/Secret-Injection.md) - Using decorators
+- [Error Handling](./wiki/Error-Handling.md) - Exception handling guide
+- [Advanced Usage](./wiki/Advanced-Usage.md) - Custom providers and patterns
+- [Common Issues](./wiki/Common-Issues.md) - Troubleshooting guide
+- [Express Integration](./wiki/Express-Integration.md) - Express.js integration
+- [NestJS Integration](./wiki/NestJS-Integration.md) - NestJS integration
+
+## Error Handling
 
 ```typescript
-import { AletheiaMiddleware } from '@aletheia/node/express';
+import { SecretNotFoundException, InvalidSecretKeyException } from '@aletheia/node';
 
-app.use(AletheiaMiddleware());
+try {
+  const secret = await Aletheia.getSecret('MY_SECRET');
+} catch (error) {
+  if (error instanceof SecretNotFoundException) {
+    console.error('Secret not found:', error.key);
+  } else if (error instanceof InvalidSecretKeyException) {
+    console.error('Invalid key:', error.message);
+  }
+}
 ```
 
-## Status
+## TypeScript Support
 
-🚧 **In Development** - This is a work in progress. Core features are being implemented.
+Full TypeScript support with type safety:
 
-## Related
+```typescript
+import { Aletheia, Secret } from '@aletheia/node';
 
-- [Aletheia Java](https://github.com/mwangiiharun/aletheia) - Original Java implementation
+class Config {
+  @Secret('DATABASE_URL')
+  private databaseUrl!: string; // Type-safe
+
+  async init() {
+    await Aletheia.injectSecrets(this);
+  }
+}
+```
+
+## Requirements
+
+- Node.js >= 18.0.0
+- TypeScript >= 4.0 (optional but recommended)
+
+### Optional Framework Dependencies
+
+For framework integrations, install the corresponding packages:
+
+```bash
+# For Express.js
+npm install express @types/express
+
+# For NestJS
+npm install @nestjs/common @nestjs/core
+```
 
 ## License
 
-Licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
+Apache License 2.0 - see [LICENSE](LICENSE) file for details.
 
-## Authors
+## Contributing
 
-- **Mwangii K.** - *Lead Developer*
+Contributions are welcome! Please read our contributing guidelines before submitting PRs.
+
+## Status
+
+✅ **Production Ready** - Core features are complete and tested. Framework integrations are available for Express.js and NestJS.
+
+## Related Projects
+
+- [Aletheia Java](https://github.com/mwangiiharun/aletheia) - Java version of Aletheia with Spring Boot and Quarkus support
 
 ---
 
-**Aletheia** - *Truth in Secrets* 🔐
-
+**Made with ❤️ by Mwangii K.**

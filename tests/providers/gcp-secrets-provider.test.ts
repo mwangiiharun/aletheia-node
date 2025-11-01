@@ -4,24 +4,14 @@
 
 import { GcpSecretsProvider } from '../../src/providers/gcp-secrets-provider';
 import { GcpConfig } from '../../src/config/aletheia-config';
-
-// Mock GCP SDK
-const mockAccessSecretVersion = jest.fn();
-const MockSecretManagerServiceClient = jest.fn().mockImplementation(() => ({
-  accessSecretVersion: mockAccessSecretVersion
-}));
-
-jest.mock('@google-cloud/secret-manager', () => {
-  return {
-    SecretManagerServiceClient: MockSecretManagerServiceClient
-  };
-});
+import { mockAccessSecretVersion } from '@google-cloud/secret-manager';
 
 describe('GcpSecretsProvider', () => {
   let provider: GcpSecretsProvider;
   let config: GcpConfig;
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     mockAccessSecretVersion.mockClear();
     
     config = {
@@ -103,4 +93,3 @@ describe('GcpSecretsProvider', () => {
     });
   });
 });
-
