@@ -11,9 +11,12 @@ export { Secret } from './decorators/secret';
 export { SecretProvider } from './providers/secret-provider';
 export * from './providers';
 export * from './exceptions';
-export * from './config';
+// Export config types and class
+export type { AletheiaConfigOptions } from './config/aletheia-config';
+export { AletheiaConfig } from './config/aletheia-config';
 
 // Framework integrations
 export * from './express';
-export * from './nestjs';
+// Export NestJS exports explicitly, excluding AletheiaConfig to avoid conflict with config class
+export { AletheiaModule, AletheiaService, InjectAletheia, NestJSAletheiaConfig } from './nestjs';
 

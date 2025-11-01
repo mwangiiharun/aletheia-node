@@ -5,7 +5,7 @@ Quick start guide for using Aletheia Node.js in your projects.
 ## Installation
 
 ```bash
-npm install @aletheia/node
+npm install aletheia-js
 ```
 
 ### Peer Dependencies (Optional)
@@ -28,7 +28,7 @@ npm install node-vault
 ### 1. Initialize Aletheia
 
 ```typescript
-import { Aletheia } from '@aletheia/node';
+import { Aletheia } from 'aletheia-js';
 
 // Initialize with default ENV provider
 await Aletheia.initialize();
@@ -43,7 +43,7 @@ await Aletheia.initialize({
 ### 2. Get a Secret
 
 ```typescript
-import { Aletheia } from '@aletheia/node';
+import { Aletheia } from 'aletheia-js';
 
 await Aletheia.initialize({ providers: ['ENV'] });
 
@@ -60,7 +60,7 @@ try {
 ### 3. Use Decorators
 
 ```typescript
-import { Aletheia, Secret } from '@aletheia/node';
+import { Aletheia, Secret } from 'aletheia-js';
 
 class DatabaseConfig {
   @Secret('DATABASE_URL')

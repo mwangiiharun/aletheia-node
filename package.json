@@ -1,6 +1,6 @@
 {
-  "name": "@aletheia/node",
-  "version": "0.1.0",
+  "name": "@aletheia-js/node",
+  "version": "0.1.1",
   "description": "Annotation-driven secret & configuration library for Node.js/TypeScript",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -14,7 +14,10 @@
     "test": "jest",
     "lint": "eslint src/**/*.ts",
     "clean": "rm -rf dist",
-    "prepublishOnly": "npm run clean && npm run build && npm test"
+    "prepublishOnly": "npm run clean && npm run build && npm test",
+    "publishConfig": {
+      "access": "public"
+    }
   },
   "keywords": [
     "secrets",

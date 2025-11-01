@@ -15,10 +15,13 @@
 
 **Annotation-driven secret & configuration library for Node.js/TypeScript**
 
-[![npm version](https://img.shields.io/npm/v/@aletheia/node.svg)](https://www.npmjs.com/package/@aletheia/node)
+[![npm version](https://img.shields.io/npm/v/@aletheia-js/node.svg)](https://www.npmjs.com/package/@aletheia-js/node)
+[![npm downloads](https://img.shields.io/npm/dm/@aletheia-js/node.svg)](https://www.npmjs.com/package/@aletheia-js/node)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **Author:** Mwangii K.
+
+**Package:** [`@aletheia-js/node`](https://www.npmjs.com/package/@aletheia-js/node)
 
 </div>
 
@@ -40,8 +43,22 @@ Aletheia provides a simple, elegant way to manage secrets and configuration in N
 ## Installation
 
 ```bash
-npm install @aletheia/node
+npm install @aletheia-js/node
 ```
+
+Or using yarn:
+
+```bash
+yarn add @aletheia-js/node
+```
+
+Or using pnpm:
+
+```bash
+pnpm add @aletheia-js/node
+```
+
+**NPM Package:** https://www.npmjs.com/package/@aletheia-js/node
 
 ### Optional Peer Dependencies
 
@@ -73,7 +90,7 @@ npm install @nestjs/common @nestjs/core
 ### 1. Initialize Aletheia
 
 ```typescript
-import { Aletheia } from '@aletheia/node';
+import { Aletheia } from '@aletheia-js/node';
 
 await Aletheia.initialize({
   providers: ['ENV', 'FILE'],
@@ -84,7 +101,7 @@ await Aletheia.initialize({
 ### 2. Get Secrets
 
 ```typescript
-import { Aletheia } from '@aletheia/node';
+import { Aletheia } from '@aletheia-js/node';
 
 const secret = await Aletheia.getSecret('DATABASE_PASSWORD');
 console.log(secret);
@@ -93,7 +110,7 @@ console.log(secret);
 ### 3. Use Decorators
 
 ```typescript
-import { Aletheia, Secret } from '@aletheia/node';
+import { Aletheia, Secret } from '@aletheia-js/node';
 
 class DatabaseConfig {
   @Secret('DATABASE_URL')
@@ -230,7 +247,7 @@ await Aletheia.initialize({
 ### Custom Providers
 
 ```typescript
-import { SecretProvider, CachedProvider } from '@aletheia/node';
+import { SecretProvider, CachedProvider } from '@aletheia-js/node';
 
 class MyCustomProvider implements SecretProvider {
   async getSecret(key: string): Promise<string | null> {
@@ -252,7 +269,7 @@ const cached = new CachedProvider(new MyCustomProvider(), 3600);
 
 ```typescript
 import express from 'express';
-import { aletheia } from '@aletheia/node/express';
+import { aletheia } from '@aletheia-js/node/express';
 
 const app = express();
 app.use(aletheia({ providers: ['ENV'] }));
@@ -270,7 +287,7 @@ See [Express Integration Guide](./wiki/Express-Integration.md) for details.
 ```typescript
 import { Module } from '@nestjs/common';
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { AletheiaModule, AletheiaConfig, Secret } from '@aletheia/node/nestjs';
+import { AletheiaModule, AletheiaConfig, Secret } from '@aletheia-js/node/nestjs';
 
 @Module({
   imports: [AletheiaModule.forRoot({ providers: ['ENV'] })],
@@ -306,7 +323,7 @@ Comprehensive documentation is available in the [Wiki](./wiki/):
 ## Error Handling
 
 ```typescript
-import { SecretNotFoundException, InvalidSecretKeyException } from '@aletheia/node';
+import { SecretNotFoundException, InvalidSecretKeyException } from '@aletheia-js/node';
 
 try {
   const secret = await Aletheia.getSecret('MY_SECRET');
@@ -324,7 +341,7 @@ try {
 Full TypeScript support with type safety:
 
 ```typescript
-import { Aletheia, Secret } from '@aletheia/node';
+import { Aletheia, Secret } from '@aletheia-js/node';
 
 class Config {
   @Secret('DATABASE_URL')
@@ -365,9 +382,23 @@ Contributions are welcome! Please read our contributing guidelines before submit
 
 ✅ **Production Ready** - Core features are complete and tested. Framework integrations are available for Express.js and NestJS.
 
+## NPM Package
+
+📦 **Installation:**
+```bash
+npm install @aletheia-js/node
+```
+
+🔗 **Package URL:** https://www.npmjs.com/package/@aletheia-js/node
+
+📊 **NPM Statistics:**
+- [npm package page](https://www.npmjs.com/package/@aletheia-js/node)
+- [npm downloads](https://www.npmjs.com/package/@aletheia-js/node?activeTab=versions)
+
 ## Related Projects
 
 - [Aletheia Java](https://github.com/mwangiiharun/aletheia) - Java version of Aletheia with Spring Boot and Quarkus support
+  - [Maven Central](https://central.sonatype.com/artifact/io.github.mwangiiharun/aletheia)
 
 ---
 
