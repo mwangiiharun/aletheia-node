@@ -24,7 +24,13 @@
     "vault",
     "environment-variables",
     "nodejs",
-    "typescript"
+    "typescript",
+    "decorators",
+    "dependency-injection",
+    "express",
+    "nestjs",
+    "secret-management",
+    "config-management"
   ],
   "author": "Mwangii K.",
   "license": "Apache-2.0",
@@ -32,6 +38,10 @@
     "type": "git",
     "url": "https://github.com/mwangiiharun/aletheia-node.git"
   },
+  "bugs": {
+    "url": "https://github.com/mwangiiharun/aletheia-node/issues"
+  },
+  "homepage": "https://github.com/mwangiiharun/aletheia-node#readme",
   "engines": {
     "node": ">=18.0.0"
   },
